@@ -9,8 +9,10 @@
 OUTPORT="$1"
 
 
+set -e
+
 KERNEL_TAG="$(echo "${KERNEL_TAG}" | tr '/' '_')"
-IMG_NAME="${BOARD}_gcc_${GNU_TOOLS_TAG}_kernel_${KERNEL_TAG}.img"
+IMG_NAME="${BOARD}_${DEBIAN_SUITE}_kernel_${KERNEL_TAG}.img"
 IMG="${OUTPORT}/${IMG_NAME}"
 MKFS_COMMON_OPTS="-b 4096 -E stride=32,stripe_width=32,lazy_itable_init,lazy_journal_init,packed_meta_blocks=1,discard"
 
@@ -58,6 +60,9 @@ cp /builder/Image.gz "${BOOTPOINT}/"
 cp /builder/boot.scr "${BOOTPOINT}/"
 cp /builder/ov_lichee_rv_mini_lcd.dtb "${BOOTPOINT}/"
 
+# Mainline kernel device trees (boot.scr picks the one for the board)
+cp /builder/dtbs/*.dtb "${BOOTPOINT}/"
+
 umount "${BOOTPOINT}"
 rm -rf "${BOOTPOINT}"
 
@@ -70,17 +75,21 @@ mount "/dev/mapper/${LOOP}p2" -o discard,noatime "${MNTPOINT}"
 # Copy the rootfs
 cp -a /builder/rv64-port/* "${MNTPOINT}"
 
-# Set up the rootfs
+# Finish debootstrap (second stage) and set up the rootfs, both under qemu
 cp /usr/bin/qemu-riscv64-static "${MNTPOINT}/usr/bin/"
-chroot "${MNTPOINT}" qemu-riscv64-static /bin/sh /setup_rootfs.sh
+chroot "${MNTPOINT}" /debootstrap/debootstrap --second-stage
+if [ -s /builder/config/authorized_keys ]; then
+    cp /builder/config/authorized_keys "${MNTPOINT}/authorized_keys"
+fi
+chroot "${MNTPOINT}" env DEBIAN_SUITE="${DEBIAN_SUITE}" qemu-riscv64-static /bin/sh /setup_rootfs.sh
 rm "${MNTPOINT}/setup_rootfs.sh" "${MNTPOINT}/usr/bin/qemu-riscv64-static"
 
-# Set up fstab
-cat >> "${MNTPOINT}/etc/fstab" <<EOF
-# <device>        <dir>        <type>        <options>            <dump> <pass>
-/dev/mmcblk0p1    /boot        ext2          rw,defaults,noatime,discard  1      1
-/dev/mmcblk0p2    /            ext4          rw,defaults,noatime,discard  1      1
-/dev/mmcblk0p3    none         swap          sw,discard                   0      0
+# Set up fstab (labels, so it does not depend on MMC device numbering)
+cat > "${MNTPOINT}/etc/fstab" <<EOF
+# <device>             <dir>  <type> <options>                    <dump> <pass>
+LABEL=lichee_rv_root   /      ext4   rw,defaults,noatime,discard  0      1
+LABEL=lichee_rv_boot   /boot  ext2   rw,defaults,noatime,discard  0      2
+PARTLABEL=swap         none   swap   sw,discard                   0      0
 EOF
 
 # Clean Up

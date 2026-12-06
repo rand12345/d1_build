@@ -1,0 +1,11 @@
+# Packages added on top of the debootstrap default (required + important) set.
+# Dependencies are resolved by debootstrap. One or more per line; '#' lines are ignored.
+systemd-sysv systemd-resolved systemd-timesyncd dbus udev kmod
+sudo openssh-server openssh-client
+network-manager wpasupplicant wireless-regdb iw iproute2 iputils-ping net-tools
+firmware-realtek
+curl ca-certificates gpg openssl
+less nano vim-tiny tmux psmisc procps bash-completion
+fdisk e2fsprogs util-linux-extra cloud-guest-utils
+usbutils pciutils lshw lm-sensors iotop
+cron logrotate whiptail xxd eatmydata apt-utils

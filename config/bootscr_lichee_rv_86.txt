@@ -1,13 +1,18 @@
-echo "Loading kernel from mmc 0:1 to address ${kernel_addr_r}"
-mmc list
-mmc info
-mmc rescan
-mmc info
-mmc part
-part list mmc 0
-load mmc 0:1 ${kernel_addr_r} Image.gz
-setenv bootargs "earlycon=sbi console=ttyS0,115200n8 root=/dev/mmcblk0p2 rootwait cma=96M"
+# Boot mainline Linux with the kernel's own device tree (untested on the 86 Panel).
+#
+# The D1 device tree has no /memory node and RISC-V U-Boot does not add one,
+# so it is added here (512 MiB at 0x40000000, as on the Lichee RV module).
+# fdt_high stops U-Boot relocating the DTB into the kernel's landing area.
+setenv fdt_addr_r 0x4fa00000
+setenv fdt_high 0xffffffffffffffff
 setenv kernel_comp_addr_r 0x44000000
 setenv kernel_comp_size 0xb000000
-echo "Booting kernel with bootargs as $bootargs; and fdtcontroladdr is $fdtcontroladdr"
-booti ${kernel_addr_r} - ${fdtcontroladdr}
+echo "Loading kernel and device tree from mmc 0:1"
+load mmc 0:1 ${kernel_addr_r} Image.gz
+load mmc 0:1 ${fdt_addr_r} sun20i-d1-lichee-rv-86-panel-480p.dtb
+fdt addr ${fdt_addr_r}
+fdt resize 1024
+fdt memory 0x40000000 0x20000000
+setenv bootargs "earlycon=sbi console=ttyS0,115200n8 root=PARTLABEL=root rootfstype=ext4 rootwait cma=96M"
+echo "Booting kernel with bootargs: ${bootargs}"
+booti ${kernel_addr_r} - ${fdt_addr_r}

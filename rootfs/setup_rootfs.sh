@@ -3,23 +3,41 @@
 #  Author: Tim Molteno tim@molteno.net
 #  (c) 2022
 #
+#  Runs inside the riscv64 chroot (under qemu) after the debootstrap second stage.
+#
+set -e
 export DEBIAN_FRONTEND=noninteractive DEBCONF_NONINTERACTIVE_SEEN=true
 export LC_ALL=C LANGUAGE=C LANG=C
-/var/lib/dpkg/info/dash.preinst install
-/var/lib/dpkg/info/base-passwd.preinst install
-/var/lib/dpkg/info/sgml-base.preinst install
-mkdir -p /etc/sgml
-dpkg --configure -a
-mount proc -t proc /proc
-dpkg --configure -a
-umount /proc
-# Needed because we get permissions problems for some reason
-chmod 0666 /dev/null
+SUITE="${DEBIAN_SUITE:-trixie}"
+
+#
+# APT sources (deb822)
+#
+rm -f /etc/apt/sources.list
+cat > /etc/apt/sources.list.d/debian.sources <<EOF
+Types: deb
+URIs: http://deb.debian.org/debian
+Suites: ${SUITE} ${SUITE}-updates
+Components: main contrib non-free non-free-firmware
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+
+Types: deb
+URIs: http://deb.debian.org/debian-security
+Suites: ${SUITE}-security
+Components: main contrib non-free non-free-firmware
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+EOF
+
+#
+# Hostname
+#
+echo lichee-rv > /etc/hostname
+grep -q lichee-rv /etc/hosts || echo "127.0.1.1	lichee-rv" >> /etc/hosts
 
 #
 # Change root password to 'licheerv'
 #
-usermod --password "$(echo licheerv | openssl passwd -1 -stdin)" root
+usermod --password "$(echo licheerv | openssl passwd -6 -stdin)" root
 
 #
 # Add a new user rv
@@ -30,17 +48,51 @@ useradd --password dummy \
     --home-dir /home/rv --shell /bin/bash rv
 chown rv:rv /home/rv
 # Set password to 'lichee'
-usermod --password "$(echo lichee | openssl passwd -1 -stdin)" rv
+usermod --password "$(echo lichee | openssl passwd -6 -stdin)" rv
 
-# 
+#
+# Optional SSH public keys (from config/authorized_keys at build time)
+#
+if [ -s /authorized_keys ]; then
+    for home in /root /home/rv; do
+        install -d -m 700 "${home}/.ssh"
+        install -m 600 /authorized_keys "${home}/.ssh/authorized_keys"
+    done
+    chown -R rv:rv /home/rv/.ssh
+fi
+rm -f /authorized_keys
+
+#
+# SSH host keys must be unique per board: drop the build-time keys and
+# generate fresh ones on first boot.
+#
+rm -f /etc/ssh/ssh_host_*
+cat > /etc/systemd/system/ssh-host-keys.service <<EOF
+[Unit]
+Description=Generate missing SSH host keys
+Before=ssh.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/ssh-keygen -A
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+#
 # Enable system services
 #
-systemctl enable systemd-resolved.service
+systemctl enable systemd-resolved.service systemd-timesyncd.service \
+    NetworkManager.service ssh-host-keys.service ssh.service
+
+# Use the systemd-resolved stub rather than the build host's resolv.conf
+ln -sf ../run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
 
 #
 # Clean apt cache on the system
 #
 apt-get clean
-rm -rf /var/cache/*
+rm -rf /var/cache/apt/*
 find /var/lib/apt/lists -type f -not -name '*.gpg' -print0 | xargs -0 rm -f
 find /var/log -type f -print0 | xargs -0 truncate --size=0
