@@ -24,6 +24,12 @@ add_config 'CONFIG_CFG80211' 'y'
 add_config 'CONFIG_MAC80211' 'y'
 add_config 'CONFIG_XR829_WLAN' 'm'
 
+# enable TUN and connection tracking marks for Tailscale
+add_config 'CONFIG_TUN' 'm'
+add_config 'CONFIG_NF_CONNTRACK_MARK' 'y'
+add_config 'CONFIG_NETFILTER_XT_CONNMARK' 'm'
+add_config 'CONFIG_NETFILTER_XT_MATCH_CONNMARK' 'm'
+
 # enable /proc/config.gz
 add_config 'CONFIG_IKCONFIG_PROC' 'y'
 # There is no LAN. so let there be USB-LAN
