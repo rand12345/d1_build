@@ -89,6 +89,41 @@ systemctl enable systemd-resolved.service systemd-timesyncd.service \
 # Use the systemd-resolved stub rather than the build host's resolv.conf
 ln -sf ../run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
 
+# Generate the locales sent by SSH clients and set the system default.
+sed -i -e 's/^# *en_US.UTF-8 UTF-8/en_US.UTF-8 UTF-8/' \
+    -e 's/^# *en_GB.UTF-8 UTF-8/en_GB.UTF-8 UTF-8/' /etc/locale.gen
+locale-gen
+update-locale LANG=en_US.UTF-8
+
+systemctl mask sleep.target suspend.target hibernate.target \
+    hybrid-sleep.target suspend-then-hibernate.target
+mkdir -p /etc/systemd/sleep.conf.d
+cat > /etc/systemd/sleep.conf.d/no-sleep.conf <<EOF
+[Sleep]
+AllowSuspend=no
+AllowHibernation=no
+AllowSuspendThenHibernate=no
+AllowHybridSleep=no
+EOF
+
+chmod 755 /usr/local/sbin/grow-rootfs
+cat > /etc/systemd/system/grow-rootfs.service <<EOF
+[Unit]
+Description=Grow root filesystem and move optional swap to the end of the card
+After=local-fs.target
+Before=multi-user.target
+ConditionPathExists=!/var/lib/grow-rootfs/complete
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/grow-rootfs
+TimeoutStartSec=10min
+
+[Install]
+WantedBy=multi-user.target
+EOF
+systemctl enable grow-rootfs.service
+
 #
 # Clean apt cache on the system
 #

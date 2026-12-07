@@ -8,4 +8,5 @@ curl ca-certificates gpg openssl
 less nano vim-tiny tmux psmisc procps bash-completion
 fdisk e2fsprogs util-linux-extra cloud-guest-utils
 usbutils pciutils lshw lm-sensors iotop
+locales
 cron logrotate whiptail xxd eatmydata apt-utils

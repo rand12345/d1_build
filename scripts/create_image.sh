@@ -38,7 +38,7 @@ kpartx -av "${LOOPDEV}"
 mkfs.ext2 -L lichee_rv_boot ${MKFS_COMMON_OPTS} "/dev/mapper/${LOOP}p1"
 # shellcheck disable=SC2086
 mkfs.ext4 -L lichee_rv_root ${MKFS_COMMON_OPTS} "/dev/mapper/${LOOP}p2"
-mkswap "/dev/mapper/${LOOP}p3"
+mkswap -L swap "/dev/mapper/${LOOP}p3"
 
 # Burn U-boot
 echo "Burning u-boot to ${LOOPDEV}"
@@ -89,7 +89,7 @@ cat > "${MNTPOINT}/etc/fstab" <<EOF
 # <device>             <dir>  <type> <options>                    <dump> <pass>
 LABEL=lichee_rv_root   /      ext4   rw,defaults,noatime,discard  0      1
 LABEL=lichee_rv_boot   /boot  ext2   rw,defaults,noatime,discard  0      2
-PARTLABEL=swap         none   swap   sw,discard                   0      0
+PARTLABEL=swap         none   swap   sw,noauto,discard            0      0
 EOF
 
 # Clean Up

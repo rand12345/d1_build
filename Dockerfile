@@ -192,6 +192,7 @@ COPY --from=build_uboot /build/boot.scr /build/u-boot/u-boot-sunxi-with-spl.bin 
 # Optional: config/authorized_keys (git-ignored) is installed for root and rv.
 COPY config/ ./config/
 COPY rootfs/setup_rootfs.sh ./rv64-port/
+COPY rootfs/grow-rootfs.sh ./rv64-port/usr/local/sbin/grow-rootfs
 COPY scripts/build.sh scripts/create_image.sh ./
 RUN ls -l
 
