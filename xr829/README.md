@@ -26,3 +26,13 @@ proprietary and not included here; the tested copy is from REG-Linux/xr829-firmw
 
 Known issue: one `DEBUG_LOCKS_WARN_ON` warning per boot from `wsm_handle_rx` (a mutex released
 by the bh thread that another thread locked; vendor driver behaviour). Wi-Fi keeps working.
+
+## TUN module (for Tailscale)
+
+The defconfig kernel has `CONFIG_TUN` off. `build-tun.sh` (same image, same mount) builds
+`drivers/net/tun.c` as a standalone `tun.ko` into `out/`. Install it in
+`/lib/modules/$(uname -r)/updates/`, run `depmod -a`, and add `tun` to
+`/etc/modules-load.d/tun.conf`. The kernel also lacks nf_tables, so switch to the legacy iptables
+backend (`update-alternatives --set iptables /usr/sbin/iptables-legacy`, same for `ip6tables`).
+Still missing and needing a kernel rebuild: `CONFIG_NF_CONNTRACK_MARK`/`XT_CONNMARK` (Tailscale
+connmark health warning) and `CONFIG_IP_MULTIPLE_TABLES` (Tailscale turns off tunneled IPv6).
