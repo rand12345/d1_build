@@ -86,10 +86,12 @@ rm "${MNTPOINT}/setup_rootfs.sh" "${MNTPOINT}/usr/bin/qemu-riscv64-static"
 
 # Set up fstab (labels, so it does not depend on MMC device numbering)
 cat > "${MNTPOINT}/etc/fstab" <<EOF
-# <device>             <dir>  <type> <options>                    <dump> <pass>
-LABEL=lichee_rv_root   /      ext4   rw,defaults,noatime,discard  0      1
-LABEL=lichee_rv_boot   /boot  ext2   rw,defaults,noatime,discard  0      2
-PARTLABEL=swap         none   swap   sw,noauto,discard            0      0
+# <device>             <dir>  <type> <options>                                            <dump> <pass>
+# /boot is mounted read-only. Run "mount -o remount,rw /boot" before changing the kernel,
+# device tree or boot.scr, then "mount -o remount,ro /boot" afterwards.
+LABEL=lichee_rv_root   /      ext4   defaults,noatime,commit=30,errors=remount-ro,discard  0      1
+LABEL=lichee_rv_boot   /boot  ext2   ro,noatime                                            0      2
+PARTLABEL=swap         none   swap   sw,noauto,discard                                     0      0
 EOF
 
 # Clean Up

@@ -13,6 +13,6 @@ load mmc 0:1 ${fdt_addr_r} sun20i-d1-lichee-rv-dock.dtb
 fdt addr ${fdt_addr_r}
 fdt resize 1024
 fdt memory 0x40000000 0x20000000
-setenv bootargs "earlycon=sbi console=ttyS0,115200n8 root=PARTLABEL=root rootfstype=ext4 rootwait cma=96M"
+setenv bootargs "earlycon=sbi console=ttyS0,115200n8 root=PARTLABEL=root rootfstype=ext4 rootwait cma=96M ro fsck.repair=yes"
 echo "Booting kernel with bootargs: ${bootargs}"
 booti ${kernel_addr_r} - ${fdt_addr_r}

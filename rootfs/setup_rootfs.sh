@@ -106,6 +106,23 @@ AllowSuspendThenHibernate=no
 AllowHybridSleep=no
 EOF
 
+# Power-loss hardening: keep the journal in RAM, no unattended apt runs
+# (a power cut during dpkg is the worst case), hardware watchdog on.
+# sunxi-wdt allows at most 16 s.
+mkdir -p /etc/systemd/journald.conf.d /etc/systemd/system.conf.d
+cat > /etc/systemd/journald.conf.d/10-volatile.conf <<EOF
+[Journal]
+Storage=volatile
+RuntimeMaxUse=32M
+EOF
+cat > /etc/systemd/system.conf.d/10-watchdog.conf <<EOF
+[Manager]
+RuntimeWatchdogSec=15s
+EOF
+systemctl mask apt-daily.timer apt-daily-upgrade.timer \
+    apt-daily.service apt-daily-upgrade.service
+rm -rf /var/log/journal
+
 chmod 755 /usr/local/sbin/grow-rootfs
 cat > /etc/systemd/system/grow-rootfs.service <<EOF
 [Unit]
