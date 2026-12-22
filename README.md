@@ -14,13 +14,15 @@ Build targets are `dock` (Lichee RV Dock, also used for the LC-PI-D1) and `panel
 
 ## Pre-built images
 
-These can be downloaded from [here](https://github.com/tmolteno/d1_build/releases), and installed using any standard disk imaging utility (dd on linux). They come from the upstream project and may not include the changes described here. To get those, build the image yourself (see below).
+Trixie images for the Lichee RV Dock can be downloaded from [the releases page of this fork](https://github.com/rand12345/d1_build/releases), and installed using any standard disk imaging utility (dd on linux). There is no pre-built trixie image for the RV 86 Panel, so build that one yourself (see below).
+
+The [upstream project's releases](https://github.com/tmolteno/d1_build/releases) are older and do not include the changes described here.
 
 ### Username, Password and WiFi
 
 The username is rv, with password lichee. The root password is licheerv. These defaults are public, so change both with `passwd` after the first login.
 
-In these images you can use nmcli or [nmtui](https://www.tecmint.com/nmtui-configure-network-connection/) command line tools to set up a wifi connection
+WiFi does not work out of the box: the images do not include a driver for the Dock's RTL8723DS chip, because the out-of-tree driver does not build on Linux 6.12. Use USB Ethernet for the first connection. Once a WiFi driver is installed, you can use nmcli or [nmtui](https://www.tecmint.com/nmtui-configure-network-connection/) command line tools to set up a wifi connection
 
     sudo nmcli dev wifi connect "MyWifi" password "my-password"
 
@@ -31,6 +33,15 @@ The LC-PI-D1 has an XR829 Wi-Fi chip, which needs a separately built driver, a m
 ### SSH
 
 SSH host keys are generated on first boot, so each board has its own. To install your SSH public keys for both root and rv, put them in `config/authorized_keys` before building. Git ignores this file.
+
+### Machine ID
+
+Boards flashed from the same image share one `/etc/machine-id`. If you run more than one on a network, give each its own:
+
+    sudo rm -f /etc/machine-id /var/lib/dbus/machine-id
+    sudo systemd-machine-id-setup
+    sudo ln -s /etc/machine-id /var/lib/dbus/machine-id
+    sudo reboot
 
 ## Ethernet
 
