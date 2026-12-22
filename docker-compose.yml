@@ -1,5 +1,8 @@
 version: '3.5'
 
+# Debian trixie (official riscv64) + mainline 6.12 LTS + OpenSBI v1.7.
+# U-Boot stays on smaeul's D1 branches; boot.scr loads the kernel's own device tree.
+
 services:
 
   dock: # Build the Dock with HDMI out and USB in...
@@ -10,10 +13,13 @@ services:
         args:
             BOARD: lichee_rv_dock
             DISK_MB: 7300
-            GNU_TOOLS_TAG: 10.2.1
+            GNU_TOOLS_TAG: 12
             UBOOT_TAG: d1-wip
-            KERNEL_TAG: d1/all
+            OPENSBI_TAG: v1.7
+            KERNEL_REPO: https://github.com/gregkh/linux
+            KERNEL_TAG: v6.12.121
             KERNEL_COMMIT: ""
+            DEBIAN_SUITE: trixie
     volumes:
         - './lichee_rv_dock:/outport'
 
@@ -25,10 +31,13 @@ services:
         args:
             BOARD: lichee_rv_86
             DISK_MB: 7300
-            GNU_TOOLS_TAG: 10.2.1
+            GNU_TOOLS_TAG: 12
             UBOOT_TAG: d1-2022-10-31
-            KERNEL_TAG: d1-wip-v5.18-rc1
+            OPENSBI_TAG: v1.7
+            KERNEL_REPO: https://github.com/gregkh/linux
+            KERNEL_TAG: v6.12.121
             KERNEL_COMMIT: ""
+            DEBIAN_SUITE: trixie
     volumes:
         - './lichee_rv_86:/outport'
 
