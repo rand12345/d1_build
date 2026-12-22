@@ -22,13 +22,13 @@ The [upstream project's releases](https://github.com/tmolteno/d1_build/releases)
 
 The username is rv, with password lichee. The root password is licheerv. These defaults are public, so change both with `passwd` after the first login.
 
-WiFi does not work out of the box: the images do not include a driver for the Dock's RTL8723DS chip, because the out-of-tree driver does not build on Linux 6.12. Use USB Ethernet for the first connection. Once a WiFi driver is installed, you can use nmcli or [nmtui](https://www.tecmint.com/nmtui-configure-network-connection/) command line tools to set up a wifi connection
+The dock image includes WiFi drivers for both the RTL8723DS (Lichee RV Dock) and the XR829 (LC-PI-D1). The v0.5.0-rc1 image does not. You can use nmcli or [nmtui](https://www.tecmint.com/nmtui-configure-network-connection/) command line tools to set up a wifi connection
 
     sudo nmcli dev wifi connect "MyWifi" password "my-password"
 
 This will connect to a network called "MyWifi", with password "my-password"
 
-The LC-PI-D1 has an XR829 Wi-Fi chip, which needs a separately built driver, a modified device tree and firmware that is not included. See [xr829/README.md](xr829/README.md).
+The XR829 also needs proprietary firmware, which is not in this repository. To build it into your image, put `boot_xr829.bin`, `fw_xr829.bin` and `sdd_xr829.bin` in `config/firmware/xr829/` before building. Git ignores this directory, and its contents are copied to `/lib/firmware`. See [xr829/README.md](xr829/README.md).
 
 ### SSH
 

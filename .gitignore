@@ -1,5 +1,6 @@
 lichee_rv*/*
 config/authorized_keys
+config/firmware/
 xr829/out/
 SESSION.md
 TASKS.md

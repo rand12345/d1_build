@@ -22,7 +22,9 @@ add_config 'CONFIG_DEFAULT_HOSTNAME' '"lichee"'
 add_config 'CONFIG_WIRELESS' 'y'
 add_config 'CONFIG_CFG80211' 'y'
 add_config 'CONFIG_MAC80211' 'y'
-add_config 'CONFIG_XR829_WLAN' 'm'
+# Lichee RV Dock Wi-Fi (the LC-PI-D1's XR829 is built from xr829/ instead)
+add_config 'CONFIG_RTW88' 'm'
+add_config 'CONFIG_RTW88_8723DS' 'm'
 
 # enable TUN and connection tracking marks for Tailscale
 add_config 'CONFIG_TUN' 'm'

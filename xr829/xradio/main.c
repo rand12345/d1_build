@@ -12,6 +12,10 @@
 #include <linux/firmware.h>
 #include <net/cfg80211.h>
 #include <linux/of_net.h>
+#include <linux/jhash.h>
+#include <linux/nvmem-consumer.h>
+#include <linux/slab.h>
+#include <linux/unaligned.h>
 #include <linux/mmc/sdio_func.h>
 #include <linux/version.h>
 
@@ -504,6 +508,41 @@ static void xradio_unregister_common(struct ieee80211_hw *dev)
 	hw_priv->driver_ready = 0;
 }
 
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 13, 0)
+/*
+ * Derive a stable, locally administered address from the SoC's unique ID, so
+ * that boards sharing one image and device tree do not share a MAC address.
+ */
+static int xradio_chip_id_mac(struct device *dev, u8 *addr)
+{
+	struct nvmem_cell *cell;
+	size_t len;
+	u32 lo, hi;
+	u8 *id;
+
+	cell = of_nvmem_cell_get(dev->of_node, "chip-id");
+	if (IS_ERR(cell))
+		return PTR_ERR(cell);
+	id = nvmem_cell_read(cell, &len);
+	nvmem_cell_put(cell);
+	if (IS_ERR(id))
+		return PTR_ERR(id);
+	if (!len || !memchr_inv(id, 0, len)) {
+		kfree(id);
+		return -ENODATA;
+	}
+
+	lo = jhash(id, len, 0);
+	hi = jhash(id, len, lo);
+	kfree(id);
+
+	addr[0] = 0x02;
+	addr[1] = hi;
+	put_unaligned_le32(lo, addr + 2);
+	return 0;
+}
+#endif
+
 int xradio_core_init(struct sdio_func* func)
 {
 	int err = -ENOMEM;
@@ -533,6 +572,8 @@ int xradio_core_init(struct sdio_func* func)
 	// fill in mac addresses
 	if (hw_priv->pdev->of_node) {
 		err = of_get_mac_address(hw_priv->pdev->of_node, addr);
+		if (err < 0)
+			err = xradio_chip_id_mac(hw_priv->pdev, addr);
 	}
 	if (err < 0) {
 		dev_warn(hw_priv->pdev, "no mac address provided, using random\n");

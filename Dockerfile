@@ -54,14 +54,14 @@ ARG KERNEL_COMMIT
 WORKDIR /build
 RUN eatmydata git clone --depth 1 --branch ${KERNEL_TAG} ${KERNEL_REPO} linux
 RUN if [ -n "${KERNEL_COMMIT}" ]; then cd linux && eatmydata git checkout ${KERNEL_COMMIT}; fi
-WORKDIR /build/linux/drivers/net/wireless
-RUN eatmydata git clone --depth 1 https://github.com/YuzukiHD/Xradio-XR829.git
-RUN echo 'obj-$(CONFIG_XR829_WLAN) += Xradio-XR829/' >> Makefile
 WORKDIR /build/linux
 COPY kernel/update_kernel_config.sh .
 RUN ./update_kernel_config.sh defconfig
+COPY kernel/add_dock_wifi_dts.sh .
+RUN ./add_dock_wifi_dts.sh arch/riscv/boot/dts/allwinner/sun20i-d1-lichee-rv-dock.dts
 WORKDIR /build
 RUN eatmydata make ARCH=riscv -C linux O=../linux-build defconfig
+RUN grep -qx CONFIG_RTW88_8723DS=m linux-build/.config
 RUN eatmydata make -j $(nproc) -C linux-build ARCH=riscv $CROSS V=0
 RUN eatmydata make -j $(nproc) -C linux-build ARCH=riscv $CROSS dtbs
 RUN ls -l linux-build/arch/riscv/boot/dts/allwinner/*.dtb
@@ -70,15 +70,13 @@ RUN ls -l linux-build/arch/riscv/boot/dts/allwinner/*.dtb
 
 
 #
-# Build wifi modules (best effort: the out-of-tree driver may not build on every kernel)
+# Build the XR829 Wi-Fi module for the LC-PI-D1. The Dock's RTL8723DS uses the
+# kernel's own rtw88 driver. A failure here stops the build, so that an image
+# without Wi-Fi is never produced silently.
 #
-WORKDIR /build
-RUN eatmydata git clone --depth 1 https://github.com/lwfinger/rtl8723ds.git
-WORKDIR /build/rtl8723ds
-RUN (eatmydata make -j $(nproc) ARCH=riscv $CROSS KSRC=../linux-build modules \
-     && cp 8723ds.ko /build/) || echo "WARNING: rtl8723ds did not build; image will not include it"
-# Module resides in /build/8723ds.ko (if it built)
-RUN touch /build/8723ds.ko
+COPY xr829/xradio/ /build/xradio/
+RUN eatmydata make -j $(nproc) -C linux-build ARCH=riscv $CROSS M=/build/xradio CONFIG_XRADIO=m modules
+# Module resides in /build/xradio/xradio_wlan.ko
 
 
 ############################################################################################
@@ -147,22 +145,19 @@ RUN eatmydata debootstrap --foreign --arch=riscv64 \
 WORKDIR /build
 COPY --from=build_kernel /build/linux-build/ ./linux-build/
 COPY --from=build_kernel /build/linux/ ./linux/
-COPY --from=build_kernel /build/8723ds.ko .
+COPY --from=build_kernel /build/xradio/xradio_wlan.ko .
 WORKDIR /build/linux-build
 RUN eatmydata make ARCH=riscv INSTALL_MOD_PATH=/port/rv64-port modules_install
 
 RUN ls /port/rv64-port/lib/modules/ > /kernel_ver
 RUN echo "export MODDIR=$(ls /port/rv64-port/lib/modules/)" > /moddef
 RUN ls /port/rv64-port/lib/modules/
-RUN . /moddef && if [ -s /build/8723ds.ko ]; then \
-      install -v -D -p -m 644 /build/8723ds.ko /port/rv64-port/lib/modules/${MODDIR}/kernel/drivers/net/wireless/8723ds.ko \
-      && echo '8723ds' >> /port/rv64-port/etc/modules; fi
+RUN . /moddef && install -v -D -p -m 644 /build/xradio_wlan.ko /port/rv64-port/lib/modules/${MODDIR}/updates/xradio_wlan.ko
+COPY xr829/50-xradio.conf /port/rv64-port/etc/NetworkManager/conf.d/50-xradio.conf
 
 RUN . /moddef && rm -f /port/rv64-port/lib/modules/${MODDIR}/build /port/rv64-port/lib/modules/${MODDIR}/source
 
 RUN . /moddef && depmod -a -b /port/rv64-port "${MODDIR}"
-RUN . /moddef && if find /port/rv64-port/lib/modules/${MODDIR} -name 'xr829.ko*' | grep -q .; then \
-      echo 'xr829' >> /port/rv64-port/etc/modules; fi
 
 
 ############################################################################################
@@ -189,7 +184,8 @@ COPY --from=build_kernel /build/linux-build/arch/riscv/boot/Image.gz /build/linu
 COPY --from=build_kernel /build/linux-build/arch/riscv/boot/dts/allwinner/ ./dtbs/
 COPY --from=build_uboot /build/boot.scr /build/u-boot/u-boot-sunxi-with-spl.bin /build/u-boot/arch/riscv/dts/ov_lichee_rv_mini_lcd.dtb ./
 
-# Optional: config/authorized_keys (git-ignored) is installed for root and rv.
+# Optional, git-ignored: config/authorized_keys is installed for root and rv, and
+# config/firmware/ (e.g. xr829/*.bin) is copied to /lib/firmware.
 COPY config/ ./config/
 COPY rootfs/setup_rootfs.sh ./rv64-port/
 COPY rootfs/grow-rootfs.sh ./rv64-port/usr/local/sbin/grow-rootfs

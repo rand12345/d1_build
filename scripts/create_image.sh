@@ -81,6 +81,12 @@ chroot "${MNTPOINT}" /debootstrap/debootstrap --second-stage
 if [ -s /builder/config/authorized_keys ]; then
     cp /builder/config/authorized_keys "${MNTPOINT}/authorized_keys"
 fi
+if [ -d /builder/config/firmware ]; then
+    echo "Installing extra firmware from config/firmware"
+    mkdir -p "${MNTPOINT}/usr/lib/firmware"
+    cp -Rv /builder/config/firmware/. "${MNTPOINT}/usr/lib/firmware/"
+    chown -R 0:0 "${MNTPOINT}/usr/lib/firmware"
+fi
 chroot "${MNTPOINT}" env DEBIAN_SUITE="${DEBIAN_SUITE}" qemu-riscv64-static /bin/sh /setup_rootfs.sh
 rm "${MNTPOINT}/setup_rootfs.sh" "${MNTPOINT}/usr/bin/qemu-riscv64-static"
 
