@@ -14,7 +14,7 @@ Build targets are `dock` (Lichee RV Dock, also used for the LC-PI-D1) and `panel
 
 ## Pre-built images
 
-Trixie images for the Lichee RV Dock can be downloaded from [the releases page of this fork](https://github.com/rand12345/d1_build/releases), and installed using any standard disk imaging utility (dd on linux). There is no pre-built trixie image for the RV 86 Panel, so build that one yourself (see below).
+A universal trixie image for the Lichee RV Dock and the LC-PI-D1 can be downloaded from [the releases page of this fork](https://github.com/rand12345/d1_build/releases), and installed using any standard disk imaging utility (dd on linux). It does not support the RV 86 Panel, so build that one yourself (see below).
 
 The [upstream project's releases](https://github.com/tmolteno/d1_build/releases) are older and do not include the changes described here.
 
@@ -22,13 +22,13 @@ The [upstream project's releases](https://github.com/tmolteno/d1_build/releases)
 
 The username is rv, with password lichee. The root password is licheerv. These defaults are public, so change both with `passwd` after the first login.
 
-The dock image includes WiFi drivers for both the RTL8723DS (Lichee RV Dock) and the XR829 (LC-PI-D1). The v0.5.0-rc1 image does not. You can use nmcli or [nmtui](https://www.tecmint.com/nmtui-configure-network-connection/) command line tools to set up a wifi connection
+The dock image includes WiFi drivers for both the RTL8723DS (Lichee RV Dock) and the XR829 (LC-PI-D1). The v0.5.0-rc1 release does not. You can use nmcli or [nmtui](https://www.tecmint.com/nmtui-configure-network-connection/) command line tools to set up a wifi connection
 
     sudo nmcli dev wifi connect "MyWifi" password "my-password"
 
 This will connect to a network called "MyWifi", with password "my-password"
 
-The XR829 also needs proprietary firmware, which is not in this repository. To build it into your image, put `boot_xr829.bin`, `fw_xr829.bin` and `sdd_xr829.bin` in `config/firmware/xr829/` before building. Git ignores this directory, and its contents are copied to `/lib/firmware`. See [xr829/README.md](xr829/README.md).
+The XR829 also needs proprietary firmware. The universal release image (v0.5.0-rc2 onwards) includes it, but this repository does not. To build it into your own image, put `boot_xr829.bin`, `fw_xr829.bin` and `sdd_xr829.bin` in `config/firmware/xr829/` before building. Git ignores this directory, and its contents are copied to `/lib/firmware`. See [xr829/README.md](xr829/README.md).
 
 ### SSH
 
